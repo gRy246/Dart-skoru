@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dart Skoru</title>
+<style>
+:root{--bg:#0f1419;--fg:#f7f7f2;--dim:#27303a;--mut:#8b96a1;--acc:#ffd23f;--red:#ff5a4f;--grn:#3ddc84}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font-family:system-ui,"Segoe UI",Roboto,sans-serif}
+#app{height:100%;display:flex;flex-direction:column;max-width:520px;margin:auto;padding:max(10px,env(safe-area-inset-top)) 12px max(10px,env(safe-area-inset-bottom));position:relative}
+h1{font-size:30px;margin:20px 0 14px}
+label{color:var(--mut);margin:12px 0 4px;font-size:16px}
+input{font:inherit;font-size:22px;padding:14px;border-radius:10px;border:2px solid var(--fg);background:transparent;color:var(--fg)}
+button{font:inherit;color:var(--fg);border:2px solid var(--fg);background:transparent;border-radius:10px;padding:12px 4px;font-weight:700;font-size:20px;cursor:pointer}
+button:active{background:var(--fg);color:var(--bg)}
+button:disabled{opacity:.3}
+.big{width:100%;margin-bottom:12px;padding:20px;font-size:24px}
+.ghost{border-color:var(--mut);color:var(--mut);margin-top:auto;font-size:18px}
+.go{background:var(--acc);border-color:var(--acc);color:#111;margin-top:20px;padding:16px}
+#board{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;align-content:start}
+.pl{border:2px solid var(--dim);border-radius:12px;padding:8px;text-align:center;color:var(--mut);cursor:pointer}
+.pl.on{border-color:var(--acc);background:var(--acc);color:#111}
+.nm{font-weight:800;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pt{font-size:16px;font-weight:700}
+.dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
+.dots i{width:12px;height:24px;background:currentColor;clip-path:polygon(50% 0,100% 35%,65% 35%,65% 100%,35% 100%,35% 35%,0 35%)}
+.dots i.x{opacity:.2}
+.sc{font-size:84px;font-weight:900;text-align:center;line-height:1.1;color:var(--mut);padding:16px 0}
+.sc.on{color:var(--fg)}
+.mk{text-align:center;font-size:20px;font-weight:800;color:var(--mut);padding:2px 0}
+.mk.cl{color:var(--grn)}
+.tg{text-align:center;font-size:20px;font-weight:900;padding:2px 0}
+#st{text-align:center;min-height:30px;font-size:18px;padding:6px 0;color:var(--acc);font-weight:700}
+#st.bad{color:var(--red)}
+.pad{display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
+.pad button{grid-column:span 4;padding:13px 0}
+.pad .w5{grid-column:span 5;font-size:18px}
+.pad .w10{grid-column:span 10}
+.pad .on{background:var(--acc);border-color:var(--acc);color:#111}
+.ov{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;text-align:center;z-index:5}
+.ov h1{font-size:38px}
+.rlb{width:100%;margin-bottom:8px;border-color:var(--mut);color:var(--mut);font-size:18px}
+.rl{position:absolute;inset:0;background:rgba(0,0,0,.85);z-index:6;display:flex;align-items:center;padding:14px}
+.rl>div{background:var(--bg);border:2px solid var(--fg);border-radius:14px;padding:18px;max-height:100%;overflow:auto;position:relative;width:100%}
+.rl h2{margin:0 44px 10px 0;font-size:24px}
+.rl p{margin:0 0 10px;font-size:17px;line-height:1.4}
+.rl .x{position:absolute;top:8px;right:8px;width:44px;height:44px;padding:0;font-size:24px;line-height:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+const app = document.getElementById('app');
+const esc = s => s.replace(/[&<>"]/g, c => '&#' + c.charCodeAt(0) + ';');
+let names = ['Oyuncu 1', 'Oyuncu 2'], cfg = {}, S = null;
+
+/* ---------- Ekranlar: isimler -> oyun seçimi ---------- */
+function menu(title, opts, back) {
+  app.innerHTML = `<h1>${title}</h1>` +
+    opts.map((o, i) => `<button class="big" data-i="${i}">${o[0]}</button>`).join('') +
+    (back ? `<button class="ghost" id="bk">Geri</button>` : '');
+  app.querySelectorAll('.big').forEach(b => b.onclick = opts[b.dataset.i][1]);
+  if (back) document.getElementById('bk').onclick = back;
+}
+function sNames() {
+  app.innerHTML = `<h1>Dart Skoru</h1>
+    <label>1. oyuncu</label><input id="n0" maxlength="14" placeholder="Oyuncu 1" value="${names[0] === 'Oyuncu 1' ? '' : esc(names[0])}">
+    <label>2. oyuncu</label><input id="n1" maxlength="14" placeholder="Oyuncu 2" value="${names[1] === 'Oyuncu 2' ? '' : esc(names[1])}">
+    <button class="go" id="ok">Devam</button>`;
+  document.getElementById('ok').onclick = () => {
+    names = [0, 1].map(i => document.getElementById('n' + i).value.trim() || 'Oyuncu ' + (i + 1));
+    sType();
+  };
+}
+const sType = () => menu('Oyun seç', [['Sayı Düşme', sFin], ['Kapatma', sKind]], sNames);
+const sFin = () => menu('Bitiş şekli', [['Klasik (çift ile bitiş)', () => sPts('klasik')], ['Düz Bitiş', () => sPts('duz')]], sType);
+const sPts = f => menu('Başlangıç puanı', [501, 301, 101].map(p => [p, () => start({ g: 'sd', fin: f, pts: p })]), sFin);
+const sKind = () => menu('Kapatma türü', [['Taktiksel Kapatma', () => sLen('tak')], ['Puansız Kapatma', () => sLen('np')]], sType);
+const sLen = k => menu('Uzunluk', [['Kısa (15-20, Merkez)', () => start({ g: 'kp', kind: k, long: 0 })], ['Uzun (10-20, Merkez)', () => start({ g: 'kp', kind: k, long: 1 })]], sKind);
+
+/* ---------- Oyun durumu ---------- */
+function start(c) {
+  cfg = c;
+  const T = c.g === 'kp' ? (c.long ? [20,19,18,17,16,15,14,13,12,11,10,25] : [20,19,18,17,16,15,25]) : [];
+  S = { cur: -1, n: 0, mod: 1, win: -1, msg: '', bad: false, hist: [], T,
+    p: names.map(n => ({ n, s: c.pts || 0, ts: c.pts || 0, sc: 0, m: Object.fromEntries(T.map(t => [t, 0])) })) };
+  render();
+}
+const snap = () => { const { hist, ...r } = S; return JSON.stringify(r); };
+
+function nextTurn() {
+  S.cur = 1 - S.cur; S.n = 0; S.mod = 1;
+  S.p[S.cur].ts = S.p[S.cur].s;
+}
+
+// v: 1-20, 25 (Merkez) veya 0 (Karavana); m: çarpan 1-3
+function throwDart(v, m) {
+  S.hist.push(snap()); if (S.hist.length > 3) S.hist.shift();
+  const P = S.p[S.cur], O = S.p[1 - S.cur];
+  S.n++; S.msg = ''; S.bad = false; S.mod = 1;
+  let end = false;
+  if (cfg.g === 'sd') {
+    const ns = P.s - v * m;
+    if (v && (ns < 0 || (cfg.fin === 'klasik' && (ns === 1 || (ns === 0 && m !== 2))))) {
+      P.s = P.ts; S.msg = 'Yandı! Tur puanı iptal'; S.bad = true; end = true;
+    } else if (v) {
+      P.s = ns;
+      if (ns === 0) { S.win = S.cur; return; }
+    }
+  } else if (v && S.T.includes(v)) {
+    const np = cfg.kind === 'np';
+    let mk = m;
+    if (np && v === 25 && S.T.some(t => t !== 25 && P.m[t] < 3)) mk = 0; // Merkez en sonda
+    const use = Math.min(mk, 3 - P.m[v]), extra = mk - use;
+    P.m[v] += use;
+    if (!np && extra && O.m[v] < 3) P.sc += extra * v;
+    if (S.T.every(t => P.m[t] >= 3) && (np || P.sc >= O.sc)) { S.win = S.cur; return; }
+  }
+  if (end || S.n >= 3) nextTurn();
+}
+
+function key(k) {
+  if (k === 'd') S.mod = S.mod === 2 ? 1 : 2;
+  else if (k === 't') S.mod = S.mod === 3 ? 1 : 3;
+  else if (k === 'm') throwDart(25, 1);
+  else if (k === 'i') throwDart(25, 2);
+  else if (k === 'k') throwDart(0, 1);
+  else if (k === 'u') {
+    if (S.hist.length) { const h = S.hist; S = JSON.parse(h.pop()); S.hist = h; S.mod = 1; }
+  } else throwDart(+k, S.mod);
+  render();
+}
+
+/* ---------- Kurallar ---------- */
+function rulesHTML() {
+  const g = '<p>Her oyuncu sırasında 3 ok atar. <b>Çift</b> ve <b>Üçlü</b> tuşları, ardından basılan sayıyı 2 ya da 3 ile çarpar. <b>Merkez</b> 25, <b>İç Merkez</b> 50 sayılır. <b>Karavana</b> atılan oku sayar, puana etki etmez. <b>Geri</b> son 3 işlemi geri alır.</p>';
+  if (cfg.g === 'sd') {
+    const f = cfg.fin === 'klasik'
+      ? '<p>Oyunu bitirmek için puan tam 0\'a inmeli ve son ok <b>Çift</b> ya da <b>İç Merkez</b> olmalıdır. 0\'ın altına inmek, 1 puana düşmek ya da çift olmayan okla 0\'a inmek <b>yanmaktır</b>: o turun puanı iptal olur ve sıra diğer oyuncuya geçer.</p>'
+      : '<p>Son okun çift olma zorunluluğu yoktur. Kalan puanı herhangi bir tekli, ikili ya da üçlü dilimle tam 0\'a indiren kazanır. 0\'ın altına inmek <b>yanmaktır</b>: o turun puanı iptal olur ve sıra geçer.</p>';
+    return `<h2>${cfg.pts} · ${cfg.fin === 'klasik' ? 'Klasik' : 'Düz Bitiş'}</h2><p>Her oyuncu ${cfg.pts} puanla başlar. Atılan her okun puanı toplamdan düşülür.</p>${f}${g}`;
+  }
+  const hedef = cfg.long ? '10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 ve Merkez' : '15, 16, 17, 18, 19, 20 ve Merkez';
+  const k = cfg.kind === 'tak'
+    ? '<p><b>Taktiksel:</b> Bir hanenin 3 vuruşunu tamamlayan oyuncu, rakip o haneyi henüz kapatmadıysa o haneye sonraki her vuruşta hanenin sayısı kadar puan kazanır. Tüm hanelerini kapatıp puanı rakibe eşit ya da yüksek olan kazanır.</p>'
+    : '<p><b>Puansız:</b> Puan kazanılmaz. Tüm haneleri ilk kapatan kazanır. Merkez en sona bırakılmalıdır: başka açık hane varken Merkez\'e atılan ok işlenmez.</p>';
+  return `<h2>${cfg.kind === 'tak' ? 'Taktiksel' : 'Puansız'} Kapatma · ${cfg.long ? 'Uzun' : 'Kısa'}</h2><p>Hedefler: ${hedef}. Her hane 3 vuruşla kapanır. Çift 2, Üçlü 3 vuruş sayılır; İç Merkez, Merkez'e 2 vuruş sayılır. Sıra zorunluluğu yoktur.</p>${k}${g}`;
+}
+
+/* ---------- Çizim ---------- */
+function render() {
+  const cr = cfg.g === 'kp', sym = ['·', '/', '✕', '✔'];
+  const head = [0, 1].map(i => {
+    const p = S.p[i], a = S.cur === i;
+    return `<div class="pl${a ? ' on' : ''}" data-i="${i}"><div class="nm">${esc(p.n)}</div>` +
+      (cfg.kind === 'tak' ? `<div class="pt">${p.sc} puan</div>` : '') +
+      `<div class="dots">${[0, 1, 2].map(d => `<i class="${a && d >= S.n ? '' : 'x'}"></i>`).join('')}</div></div>`;
+  });
+  let cells = cr ? [head[0], '<div></div>', head[1]] : head;
+  if (!cr) cells = cells.concat(S.p.map((p, i) => `<div class="sc${S.cur === i ? ' on' : ''}">${p.s}</div>`));
+  else S.T.forEach(t => {
+    const c = i => `<div class="mk${S.p[i].m[t] >= 3 ? ' cl' : ''}">${sym[Math.min(3, S.p[i].m[t])]}</div>`;
+    cells.push(c(0), `<div class="tg">${t === 25 ? 'M' : t}</div>`, c(1));
+  });
+  const keys = [['d', 'Çift', 'w5'], ['t', 'Üçlü', 'w5'], ['m', 'Merkez', 'w5'], ['i', 'İç Merkez', 'w5']]
+    .concat(Array.from({ length: 20 }, (_, i) => [String(20 - i), 20 - i, '']))
+    .concat([['k', 'Karavana', 'w10'], ['u', 'Geri', 'w10']]);
+  const dis = S.cur < 0 || S.win >= 0 ? 'disabled' : '';
+  const st = S.cur < 0 ? 'Başlayacak oyuncunun ismine dokun'
+    : S.msg || (S.mod > 1 ? (S.mod === 2 ? 'Çift' : 'Üçlü') + ': sayıyı seç' : 'Sıra: ' + esc(S.p[S.cur].n));
+  app.innerHTML = `<div id="board" style="grid-template-columns:${cr ? '1fr 44px 1fr' : '1fr 1fr'}">${cells.join('')}</div>
+    <div id="st" class="${S.bad ? 'bad' : ''}">${st}</div>
+    ${S.cur < 0 ? '<button class="rlb" id="rlb">Oyun kuralları</button>' : ''}
+    <div class="pad">${keys.map(k => `<button ${dis} class="${k[2]}${(k[0] === 'd' && S.mod === 2) || (k[0] === 't' && S.mod === 3) ? ' on' : ''}" data-k="${k[0]}">${k[1]}</button>`).join('')}</div>` +
+    (S.rules ? `<div class="rl"><div><button class="x" id="rlx" aria-label="Kapat">✕</button>${rulesHTML()}</div></div>` : '') +
+    (S.win >= 0 ? `<div class="ov"><h1>${esc(S.p[S.win].n)} kazandı!</h1>
+      <button class="big" id="again">Aynı ayarla yeni oyun</button><button class="big" id="home">Ana menü</button></div>` : '');
+  app.querySelectorAll('[data-k]').forEach(b => b.onclick = () => key(b.dataset.k));
+  app.querySelectorAll('.pl').forEach(e => e.onclick = () => {
+    if (S.cur < 0) { S.cur = +e.dataset.i; S.n = 0; S.p[S.cur].ts = S.p[S.cur].s; render(); }
+  });
+  const rb = document.getElementById('rlb');
+  if (rb) rb.onclick = () => { S.rules = true; render(); };
+  const rx = document.getElementById('rlx');
+  if (rx) rx.onclick = () => { S.rules = false; render(); };
+  if (S.win >= 0) {
+    document.getElementById('again').onclick = () => start(cfg);
+    document.getElementById('home').onclick = sNames;
+  }
+}
+sNames();
+</script>
+</body>
+</html>
