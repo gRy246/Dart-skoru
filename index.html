@@ -18,26 +18,30 @@ button:disabled{opacity:.3}
 .big{width:100%;margin-bottom:12px;padding:20px;font-size:24px}
 .ghost{border-color:var(--mut);color:var(--mut);margin-top:auto;font-size:18px}
 .go{background:var(--acc);border-color:var(--acc);color:#111;margin-top:20px;padding:16px}
-#board{flex:1;min-height:0;overflow:auto;display:grid;gap:6px;align-content:start}
-.pl{border:2px solid var(--dim);border-radius:12px;padding:8px;text-align:center;color:var(--mut);cursor:pointer}
+#board{flex:1;min-height:0;display:grid;gap:5px}
+.pl{display:flex;align-items:center;justify-content:space-between;gap:6px;border:2px solid var(--dim);border-radius:12px;padding:6px 10px;color:var(--mut);cursor:pointer;min-width:0}
 .pl.on{border-color:var(--acc);background:var(--acc);color:#111}
-.nm{font-weight:800;font-size:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pt{font-size:16px;font-weight:700}
-.dots{display:flex;justify-content:center;gap:8px;margin-top:6px}
-.dots i{width:12px;height:24px;background:currentColor;clip-path:polygon(50% 0,100% 35%,65% 35%,65% 100%,35% 100%,35% 35%,0 35%)}
+.nm{font-weight:800;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.dots{display:flex;gap:4px;flex:none}
+.dots i{width:9px;height:20px;background:currentColor;clip-path:polygon(50% 0,100% 35%,65% 35%,65% 100%,35% 100%,35% 35%,0 35%)}
 .dots i.x{opacity:.2}
-.sc{font-size:84px;font-weight:900;text-align:center;line-height:1.1;color:var(--mut);padding:16px 0}
+.sc{display:flex;align-items:center;justify-content:center;font-size:min(18vw,17vh,100px);font-weight:900;line-height:1;color:var(--mut)}
 .sc.on{color:var(--fg)}
-.mk{text-align:center;font-size:20px;font-weight:800;color:var(--mut);padding:2px 0}
+.pt{display:flex;align-items:center;justify-content:center;font-size:clamp(20px,4.5vh,32px);font-weight:900;color:var(--mut)}
+.pt.on{color:var(--fg)}
+.mk{display:flex;align-items:center;justify-content:center;background:var(--dim);border-radius:8px;font-size:clamp(16px,3.8vh,28px);font-weight:900;color:var(--mut);line-height:1}
 .mk.cl{color:var(--grn)}
-.tg{text-align:center;font-size:20px;font-weight:900;padding:2px 0}
+.mk.hot{background:var(--acc);color:#111}
+.tg{display:flex;align-items:center;justify-content:center;font-size:clamp(16px,3.6vh,24px);font-weight:900}
+.tg.lb{font-size:11px;color:var(--mut)}
+.dead{opacity:.3}
 #st{text-align:center;min-height:30px;font-size:18px;padding:6px 0;color:var(--acc);font-weight:700}
 #st.bad{color:var(--red)}
-.pad{display:grid;grid-template-columns:repeat(20,1fr);gap:6px}
-.pad button{grid-column:span 4;padding:13px 0}
-.pad .w5{grid-column:span 5;font-size:18px}
-.pad .w10{grid-column:span 10}
+.pad{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:2px}
+.pad button,.pad span{height:46px}
+.pad button{padding:0;font-size:19px}
 .pad .on{background:var(--acc);border-color:var(--acc);color:#111}
+.pad .kar{color:var(--red);font-size:26px}
 .ov{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;justify-content:center;gap:12px;padding:20px;text-align:center;z-index:5}
 .ov h1{font-size:38px}
 .rlb{width:100%;margin-bottom:8px;border-color:var(--mut);color:var(--mut);font-size:18px}
@@ -134,7 +138,7 @@ function key(k) {
 
 /* ---------- Kurallar ---------- */
 function rulesHTML() {
-  const g = '<p>Her oyuncu sırasında 3 ok atar. <b>Çift</b> ve <b>Üçlü</b> tuşları, ardından basılan sayıyı 2 ya da 3 ile çarpar. <b>Merkez</b> 25, <b>İç Merkez</b> 50 sayılır. <b>Karavana</b> atılan oku sayar, puana etki etmez. <b>Geri</b> son 3 işlemi geri alır.</p>';
+  const g = '<p>Her oyuncu sırasında 3 ok atar. <b>x2</b> ve <b>x3</b> tuşları, ardından basılan sayıyı 2 ya da 3 ile çarpar. <b>M</b> Merkez (25), <b>2M</b> İç Merkez (50) sayılır. Kırmızı <b>✕</b> (Karavana) atılan oku sayar ama puana etki etmez. <b>←</b> son 3 işlemi geri alır.</p>';
   if (cfg.g === 'sd') {
     const f = cfg.fin === 'klasik'
       ? '<p>Oyunu bitirmek için puan tam 0\'a inmeli ve son ok <b>Çift</b> ya da <b>İç Merkez</b> olmalıdır. 0\'ın altına inmek, 1 puana düşmek ya da çift olmayan okla 0\'a inmek <b>yanmaktır</b>: o turun puanı iptal olur ve sıra diğer oyuncuya geçer.</p>'
@@ -145,34 +149,42 @@ function rulesHTML() {
   const k = cfg.kind === 'tak'
     ? '<p><b>Taktiksel:</b> Bir hanenin 3 vuruşunu tamamlayan oyuncu, rakip o haneyi henüz kapatmadıysa o haneye sonraki her vuruşta hanenin sayısı kadar puan kazanır. Tüm hanelerini kapatıp puanı rakibe eşit ya da yüksek olan kazanır.</p>'
     : '<p><b>Puansız:</b> Puan kazanılmaz. Tüm haneleri ilk kapatan kazanır. Merkez en sona bırakılmalıdır: başka açık hane varken Merkez\'e atılan ok işlenmez.</p>';
-  return `<h2>${cfg.kind === 'tak' ? 'Taktiksel' : 'Puansız'} Kapatma · ${cfg.long ? 'Uzun' : 'Kısa'}</h2><p>Hedefler: ${hedef}. Her hane 3 vuruşla kapanır. Çift 2, Üçlü 3 vuruş sayılır; İç Merkez, Merkez'e 2 vuruş sayılır. Sıra zorunluluğu yoktur.</p>${k}${g}`;
+  return `<h2>${cfg.kind === 'tak' ? 'Taktiksel' : 'Puansız'} Kapatma · ${cfg.long ? 'Uzun' : 'Kısa'}</h2><p>Hedefler: ${hedef}. Her hane 3 vuruşla kapanır. Çift 2, Üçlü 3 vuruş sayılır; İç Merkez, Merkez'e 2 vuruş sayılır. Sıra zorunluluğu yoktur. Klavyede olmayan sayılara atılan ok için kırmızı ✕ tuşuna bas.</p>${k}${g}`;
 }
 
 /* ---------- Çizim ---------- */
 function render() {
-  const cr = cfg.g === 'kp', sym = ['·', '/', '✕', '✔'];
+  const cr = cfg.g === 'kp', tak = cfg.kind === 'tak', sym = ['·', '/', '✕', '✔'];
   const head = [0, 1].map(i => {
     const p = S.p[i], a = S.cur === i;
     return `<div class="pl${a ? ' on' : ''}" data-i="${i}"><div class="nm">${esc(p.n)}</div>` +
-      (cfg.kind === 'tak' ? `<div class="pt">${p.sc} puan</div>` : '') +
       `<div class="dots">${[0, 1, 2].map(d => `<i class="${a && d >= S.n ? '' : 'x'}"></i>`).join('')}</div></div>`;
   });
   let cells = cr ? [head[0], '<div></div>', head[1]] : head;
+  let rows = 'auto 1fr';
   if (!cr) cells = cells.concat(S.p.map((p, i) => `<div class="sc${S.cur === i ? ' on' : ''}">${p.s}</div>`));
-  else S.T.forEach(t => {
-    const c = i => `<div class="mk${S.p[i].m[t] >= 3 ? ' cl' : ''}">${sym[Math.min(3, S.p[i].m[t])]}</div>`;
-    cells.push(c(0), `<div class="tg">${t === 25 ? 'M' : t}</div>`, c(1));
-  });
-  const keys = [['d', 'Çift', 'w5'], ['t', 'Üçlü', 'w5'], ['m', 'Merkez', 'w5'], ['i', 'İç Merkez', 'w5']]
-    .concat(Array.from({ length: 20 }, (_, i) => [String(20 - i), 20 - i, '']))
-    .concat([['k', 'Karavana', 'w10'], ['u', 'Geri', 'w10']]);
-  const dis = S.cur < 0 || S.win >= 0 ? 'disabled' : '';
+  else {
+    rows = 'auto' + (tak ? ' auto' : '') + ` repeat(${S.T.length},minmax(0,1fr))`;
+    if (tak) cells.push(...S.p.map((p, i) => `<div class="pt${S.cur === i ? ' on' : ''}">${p.sc}</div>`).flatMap((c, i) => i ? ['<div class="tg lb">PUAN</div>', c] : [c]));
+    S.T.forEach(t => {
+      const c0 = S.p[0].m[t] >= 3, c1 = S.p[1].m[t] >= 3, dead = c0 && c1;
+      const c = (i, mine, other) => `<div class="mk${S.p[i].m[t] >= 3 ? ' cl' : ''}${tak && mine && !other ? ' hot' : ''}${dead ? ' dead' : ''}">${sym[Math.min(3, S.p[i].m[t])]}</div>`;
+      cells.push(c(0, c0, c1), `<div class="tg${dead ? ' dead' : ''}">${t === 25 ? 'M' : t}</div>`, c(1, c1, c0));
+    });
+  }
+  const nums = cr ? S.T.filter(t => t !== 25) : Array.from({ length: 20 }, (_, i) => 20 - i);
+  const items = [['d', 'x2'], ['t', 'x3'], ['m', 'M'], ['i', '2M']].concat(nums.map(n => [String(n), n]));
+  const gap = (6 - (items.length + 2) % 6) % 6;
+  const padHTML = items.map(k => `<button ${S.cur < 0 || S.win >= 0 ? 'disabled' : ''} class="${(k[0] === 'd' && S.mod === 2) || (k[0] === 't' && S.mod === 3) ? 'on' : ''}" data-k="${k[0]}">${k[1]}</button>`).join('') +
+    '<span></span>'.repeat(gap) +
+    `<button ${S.cur < 0 || S.win >= 0 ? 'disabled' : ''} class="kar" data-k="k" aria-label="Karavana">✕</button>` +
+    `<button ${S.cur < 0 || S.win >= 0 ? 'disabled' : ''} data-k="u" aria-label="Geri">←</button>`;
   const st = S.cur < 0 ? 'Başlayacak oyuncunun ismine dokun'
-    : S.msg || (S.mod > 1 ? (S.mod === 2 ? 'Çift' : 'Üçlü') + ': sayıyı seç' : 'Sıra: ' + esc(S.p[S.cur].n));
-  app.innerHTML = `<div id="board" style="grid-template-columns:${cr ? '1fr 44px 1fr' : '1fr 1fr'}">${cells.join('')}</div>
+    : S.msg || (S.mod > 1 ? (S.mod === 2 ? 'x2' : 'x3') + ': sayıyı seç' : 'Sıra: ' + esc(S.p[S.cur].n));
+  app.innerHTML = `<div id="board" style="grid-template-columns:${cr ? '1fr 44px 1fr' : '1fr 1fr'};grid-template-rows:${rows}">${cells.join('')}</div>
     <div id="st" class="${S.bad ? 'bad' : ''}">${st}</div>
     ${S.cur < 0 ? '<button class="rlb" id="rlb">Oyun kuralları</button>' : ''}
-    <div class="pad">${keys.map(k => `<button ${dis} class="${k[2]}${(k[0] === 'd' && S.mod === 2) || (k[0] === 't' && S.mod === 3) ? ' on' : ''}" data-k="${k[0]}">${k[1]}</button>`).join('')}</div>` +
+    <div class="pad">${padHTML}</div>` +
     (S.rules ? `<div class="rl"><div><button class="x" id="rlx" aria-label="Kapat">✕</button>${rulesHTML()}</div></div>` : '') +
     (S.win >= 0 ? `<div class="ov"><h1>${esc(S.p[S.win].n)} kazandı!</h1>
       <button class="big" id="again">Aynı ayarla yeni oyun</button><button class="big" id="home">Ana menü</button></div>` : '');
