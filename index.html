@@ -167,7 +167,7 @@ function render() {
     rows = 'auto' + (tak ? ' auto' : '') + ` repeat(${S.T.length},minmax(0,1fr))`;
     if (tak) cells.push(...S.p.map((p, i) => `<div class="pt${S.cur === i ? ' on' : ''}">${p.sc}</div>`).flatMap((c, i) => i ? ['<div class="tg lb">PUAN</div>', c] : [c]));
     S.T.forEach(t => {
-      const c0 = S.p[0].m[t] >= 3, c1 = S.p[1].m[t] >= 3, dead = c0 && c1;
+      const c0 = S.p[0].m[t] >= 3, c1 = S.p[1].m[t] >= 3, dead = tak && c0 && c1; // soluklaştırma sadece Taktiksel'de
       const c = (i, mine, other) => `<div class="mk${S.p[i].m[t] >= 3 ? ' cl' : ''}${tak && mine && !other ? ' hot' : ''}${dead ? ' dead' : ''}">${sym[Math.min(3, S.p[i].m[t])]}</div>`;
       cells.push(c(0, c0, c1), `<div class="tg${dead ? ' dead' : ''}">${t === 25 ? 'M' : t}</div>`, c(1, c1, c0));
     });
